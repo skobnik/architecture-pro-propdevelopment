@@ -1,0 +1,61 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+' === Персонажи (люди) ===
+Person(owner, "Собственник", "Пользователь системы пропусков")
+Person(guest, "Гость/Посетитель", "Временный пользователь системы")
+
+' === Система в контексте ===
+System_Boundary(sys_boundary, "PropDevelopment") {
+    ' Контейнеры внутри системы
+    Container(console, "Консоль управления", "Веб-приложение", "Управление пропусками, пользователями, устройствами")
+    ContainerDb(auth_db, "База данных авторизации", "PostgreSQL", "Хранит профили пользователей, логи доступа, журналы событий")
+    Container(api_gateway, "API Gateway", "REST API", "Единая точка входа для внешних устройств и систем")
+    
+    ' Контейнер "Умные устройства" (граница)
+    Container_Boundary(devices_boundary, "Умные устройства") {
+        Container(video_intercom, "Интеллектуальный домофон", "Embedded Linux", "Управление доступом через дверь, сбор биометрии")
+        Container(barrier, "Интеллектуальный шлагбаум", "Embedded Linux", "Управление доступом для автомобилей, распознавание номеров")
+    }
+}
+
+' === Внешние системы (партнерские и другие) ===
+System_Ext(partner_system, "Партнёр 'Умный дом'", "Внешняя система автоматизации")
+System_Ext(active_dir, "Active Directory", "Корпоративная система аутентификации")
+System_Ext(crm_system, "CRM система", "Внешняя система управления клиентами")
+
+' === Связи между элементами ===
+' Люди взаимодействуют с консолью
+Rel(owner, console, "Управляет пропусками, просматривает отчеты", "HTTPS")
+Rel(guest, video_intercom, "Запрашивает доступ", "Звонок/Интерфейс")
+
+' Внутренние связи системы
+Rel(console, auth_db, "Чтение/запись данных пользователей и событий", "JDBC")
+Rel(console, api_gateway, "Управление устройствами через API", "HTTPS")
+Rel(api_gateway, auth_db, "Проверка токенов доступа, логирование", "JDBC")
+Rel(api_gateway, video_intercom, "Передача команд, получение событий", "MQTT/HTTPS")
+Rel(api_gateway, barrier, "Передача команд, получение событий", "MQTT/HTTPS")
+
+' Устройства собирают данные
+Rel(video_intercom, auth_db, "Отправка биометрических данных для верификации", "HTTPS")
+Rel(barrier, auth_db, "Отправка данных номеров автомобилей", "HTTPS")
+
+' Взаимодействие с внешними системами
+Rel(partner_system, api_gateway, "Интеграция сценариев (например, открыть шлагбаум при въезде жильца)", "Webhooks/API")
+Rel(api_gateway, active_dir, "Синхронизация учетных записей сотрудников", "LDAP")
+Rel(api_gateway, crm_system, "Обновление статуса визитов гостей", "REST API")
+
+' Примечания к важным данным
+note right of video_intercom
+    <b>Собирает:</b>
+    - Биометрические данные
+    (отпечатки, распознавание лица)
+end note
+
+note right of barrier
+    <b>Собирает:</b>
+    - Данные номерных знаков
+    автомобилей
+end note
+
+@enduml

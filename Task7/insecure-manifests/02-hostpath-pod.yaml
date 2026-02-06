@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: insecure-hostpath-pod
+  namespace: audit-zone
+spec:
+  volumes:
+    - name: host-volume
+      hostPath:
+        path: /tmp
+  containers:
+    - name: nginx
+      image: nginx:stable
+      volumeMounts:
+        - name: host-volume
+          mountPath: /data

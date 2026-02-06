@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: insecure-privileged-pod
+  namespace: audit-zone
+spec:
+  containers:
+    - name: nginx
+      image: nginx:stable
+      securityContext:
+        privileged: true
